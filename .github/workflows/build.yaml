@@ -93,6 +93,9 @@ jobs:
           sed -i -E 's/^(\s*)RenderPass:(\s+)nil,/\1RenderPass:\2vk.NullRenderPass,/' "$f"
           sed -i -E 's/^(\s*)DstSet:(\s+)nil,/\1DstSet:\2vk.NullDescriptorSet,/' "$f"
           sed -i 's/program\.vertShader != nil/program.vertShader != vk.NullShaderModule/' "$f"
+          sed -i -E '/^func \(r \*Renderer_VK\) CreateBuffer\(/,/^}/ s/return nil, err/return vk.NullBuffer, err/' "$f"
+          sed -i -E 's/(vk\.QueueSubmit\(r\.queue, 1, submitInfo), nil\)/\1, vk.NullFence)/' "$f"
+          sed -i 's/currentShadowmMapPipeline = nil/currentShadowmMapPipeline = vk.NullPipeline/' "$f"
           git diff --stat
 
       - name: Build Ikemen GO Shared Lib
