@@ -10,6 +10,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a]
+    env:
+      ANDROID_ABI: ${{ matrix.abi }}
 
     steps:
       - name: Checkout Repository
@@ -62,28 +68,11 @@ jobs:
         working-directory: ./app_android/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon -PreactNativeArchitectures=${{ matrix.abi }}
 
-      - name: Zip APK
-        if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
-        run: |
-          zip app-debug.zip app_android/android/app/build/outputs/apk/debug/app-debug.apk
-          ls -lh app-debug.zip
-
-      - name: Upload Zipped APK to Telegram (Large File Support)
-        if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
-        env:
-          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
-          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-          TELEGRAM_STRING_SESSION: ${{ secrets.TELEGRAM_STRING_SESSION }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          pip3 install telethon
-          python3 build_scripts/telegram_stuff/upload_to_telegram.py --file app-debug.zip
-
-#       - name: Upload APK
-#         uses: actions/upload-artifact@v4
-#         with:
-#           name: ikemen-go-android
-#           path: app_android/android/app/build/outputs/apk/debug/app-debug.apk
-#           retention-days: 1
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ikemen-go-android-${{ matrix.abi }}
+          path: app_android/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
