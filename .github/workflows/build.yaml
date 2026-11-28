@@ -57,6 +57,32 @@ jobs:
       - name: Build gl4es
         run: bash build_scripts/build_gl4es.sh
 
+      # reisen assumes 64-bit C types, which breaks the 32-bit ARM build.
+      # This patches a temporary copy of it and points go.mod at that copy.
+      - name: Patch reisen for 32-bit ARM
+        run: |
+          go mod download github.com/ikemen-engine/reisen
+          SRC=$(go list -m -f '{{.Dir}}' github.com/ikemen-engine/reisen)
+          rm -rf "$RUNNER_TEMP/reisen"
+          cp -r "$SRC" "$RUNNER_TEMP/reisen"
+          chmod -R u+w "$RUNNER_TEMP/reisen"
+          cat > "$RUNNER_TEMP/reisen/platform_linux.go" <<'EOF'
+          package reisen
+
+          // #include <stddef.h>
+          // #include <stdint.h>
+          import "C"
+
+          func bufferSize(maxBufferSize C.int) C.size_t {
+              return C.size_t(maxBufferSize) * 8
+          }
+
+          func rewindPosition(dur int64) C.int64_t {
+              return C.int64_t(dur)
+          }
+          EOF
+          go mod edit -replace github.com/ikemen-engine/reisen="$RUNNER_TEMP/reisen"
+
       - name: Build Ikemen GO Shared Lib
         run: bash build_scripts/build_ikemengo_android.sh
 
