@@ -83,6 +83,18 @@ jobs:
           EOF
           go mod edit -replace github.com/ikemen-engine/reisen="$RUNNER_TEMP/reisen"
 
+      # On 32-bit ARM, Vulkan handles are numbers, not pointers, so `nil` does
+      # not compile. This swaps them for the library's null-handle constants,
+      # which also work on 64-bit.
+      - name: Patch Vulkan null handles for 32-bit ARM
+        run: |
+          f=src/render_vk.go
+          sed -i -E '/Texture_VK\{/ s/, nil, nil, nil\}/, vk.NullImage, vk.NullImageView, vk.NullSampler}/' "$f"
+          sed -i -E 's/^(\s*)RenderPass:(\s+)nil,/\1RenderPass:\2vk.NullRenderPass,/' "$f"
+          sed -i -E 's/^(\s*)DstSet:(\s+)nil,/\1DstSet:\2vk.NullDescriptorSet,/' "$f"
+          sed -i 's/program\.vertShader != nil/program.vertShader != vk.NullShaderModule/' "$f"
+          git diff --stat
+
       - name: Build Ikemen GO Shared Lib
         run: bash build_scripts/build_ikemengo_android.sh
 
