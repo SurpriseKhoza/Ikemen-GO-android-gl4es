@@ -30,7 +30,7 @@ react {
     //   A list containing the node command and its flags. Default is just 'node'.
     // nodeExecutableAndArgs = ["node"]
     //
-    //   The command to run when bundling. By default is 'bundle'
+    //   The command to run when bundling. By default it is 'bundle'
     // bundleCommand = "ram-bundle"
     //
     //   The path to the CLI configuration file. Default is empty.
@@ -57,6 +57,16 @@ react {
     autolinkLibrariesWithApp()
 }
 
+// ABIs to package. Follows -PreactNativeArchitectures (or gradle.properties),
+// e.g. "arm64-v8a" or "armeabi-v7a". Falls back to arm64-v8a.
+val packagedAbis: List<String> =
+    (project.findProperty("reactNativeArchitectures") as String?)
+        ?.split(",")
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?.takeIf { it.isNotEmpty() }
+        ?: listOf("arm64-v8a")
+
 android {
     namespace = "com.ikemenmobile"
     ndkVersion = "27.1.12297006" // Matches gradle.properties
@@ -71,7 +81,7 @@ android {
 
         ndk {
             abiFilters.clear()
-            abiFilters.addAll(listOf("arm64-v8a"))
+            abiFilters.addAll(packagedAbis)
         }
     }
 
